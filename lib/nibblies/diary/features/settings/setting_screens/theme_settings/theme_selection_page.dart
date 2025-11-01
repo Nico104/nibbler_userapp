@@ -1,6 +1,6 @@
 import 'dart:ui';
-import 'package:nibbler_userapp/feautures/diary/features/settings/setting_screens/theme_settings/system_theme_widget.dart';
-import 'package:nibbler_userapp/feautures/diary/features/settings/setting_screens/theme_settings/theme_item.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/settings/setting_screens/theme_settings/system_theme_widget.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/settings/setting_screens/theme_settings/theme_item.dart';
 import 'package:nibbler_userapp/utils/utils_theme/store_manager.dart';
 import 'package:nibbler_userapp/utils/utils_theme/theme_provider.dart';
 import 'package:flutter/material.dart';

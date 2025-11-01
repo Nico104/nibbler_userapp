@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+String baseUrlApi = 'http://87.106.13.111:8088';
+
 String contactEmail = "myemail@gmail.com";
 String sharingLink = "https://thatsmydog-ff655.web.app/#/";
 

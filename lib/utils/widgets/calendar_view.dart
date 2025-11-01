@@ -1,12 +1,12 @@
 import 'dart:ui';
 
-import 'package:nibbler_userapp/feautures/diary/features/calendar/_future_note_overlay_input.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/_future_note_overlay_input.dart';
 
 import 'package:flutter/material.dart';
-import 'package:nibbler_userapp/feautures/diary/features/calendar/day_info.dart';
-import 'package:nibbler_userapp/feautures/diary/features/calendar/future_day_info.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/day_info.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/future_day_info.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:nibbler_userapp/feautures/diary/features/calendar/_month_picker_dialog.dart' show MonthPickerDialog;
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/_month_picker_dialog.dart' show MonthPickerDialog;
 
 
 /// Returns true if the given [date] is the last day of its month.

@@ -3,11 +3,11 @@ import 'package:archive/archive.dart';
 import 'package:archive/archive_io.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:nibbler_userapp/feautures/diary/features/settings/setting_screens/statistics/statistics.dart';
-import 'package:nibbler_userapp/feautures/diary/features/settings/setting_screens/theme_settings/theme_settings.dart';
-import 'package:nibbler_userapp/feautures/diary/features/settings/setting_screens/weekstart/weekstart.dart';
-import 'package:nibbler_userapp/feautures/diary/features/settings/setting_screens/delete_day_dialog/delete_day_dialog.dart';
-import 'package:nibbler_userapp/feautures/diary/features/settings/utils/u_settings.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/settings/setting_screens/statistics/statistics.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/settings/setting_screens/theme_settings/theme_settings.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/settings/setting_screens/weekstart/weekstart.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/settings/setting_screens/delete_day_dialog/delete_day_dialog.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/settings/utils/u_settings.dart';
 import 'package:nibbler_userapp/utils/utils_general.dart';
 import 'package:nibbler_userapp/utils/widgets/custom_scroll_view.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +16,7 @@ import 'utils/widgets/settings_widgets.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:nibbler_userapp/utils/widgets/custom_nico_modal.dart';
-import 'package:nibbler_userapp/feautures/diary/utils/storage/util_api_storage.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/storage/util_api_storage.dart';
 import 'package:hive/hive.dart';
 import 'package:share_plus/share_plus.dart';
 

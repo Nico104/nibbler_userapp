@@ -4,10 +4,10 @@
 // import 'package:firebase_core/firebase_core.dart';
 import 'dart:io';
 
-import 'package:nibbler_userapp/feautures/diary/features/today.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/today.dart';
 import 'package:nibbler_userapp/home.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:nibbler_userapp/feautures/diary/utils/storage/util_api_storage.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/storage/util_api_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';

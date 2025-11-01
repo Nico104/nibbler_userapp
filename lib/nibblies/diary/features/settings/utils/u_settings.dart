@@ -2,17 +2,18 @@
 import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:flutter/material.dart';
-import 'package:nibbler_userapp/feautures/diary/utils/storage/util_api_storage.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/storage/util_api_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:convert';
+import 'package:nibbler_userapp/nibblies/diary/utils/models/diary_entry.dart';
 
 /// Exports entries with a note or rating to CSV for a selected period.
 /// Prompts the user to pick a date range, then saves the CSV to device storage.
 Future<void> exportEntriesToCsv(BuildContext context) async {
   // 1. Get all entries
-  final allEntries = <Map<String, dynamic>>[];
+  final allEntries = <DiaryEntry>[];
   int minYear = DateTime.now().year, maxYear = DateTime.now().year;
   int minMonth = DateTime.now().month, maxMonth = DateTime.now().month;
 
@@ -20,9 +21,9 @@ Future<void> exportEntriesToCsv(BuildContext context) async {
   for (int year = 2020; year <= DateTime.now().year; year++) {
     final yearEntries = await DiaryApiStorage.retrieveYear(year);
     for (final entry in yearEntries) {
-      if ((entry['note'] as String?)?.trim().isNotEmpty == true || entry['rating'] != null) {
+      if ((entry.bodyMd).trim().isNotEmpty || entry.rating != null) {
         allEntries.add(entry);
-        final date = DateTime.parse(entry['date']);
+        final date = entry.entryDate;
         if (date.year < minYear || (date.year == minYear && date.month < minMonth)) {
           minYear = date.year;
           minMonth = date.month;
@@ -56,14 +57,18 @@ Future<void> exportEntriesToCsv(BuildContext context) async {
 
   // 3. Filter entries in range
   final filtered = allEntries.where((e) {
-    final d = DateTime.parse(e['date']);
+    final d = e.entryDate;
     return !d.isBefore(picked!.start) && !d.isAfter(picked.end);
   }).toList();
 
   // 4. Convert to CSV
   final rows = <List<String>>[
     ['Date', 'Note', 'Rating'],
-    ...filtered.map((e) => [e['date'] ?? '', e['note'] ?? '', e['rating']?.toString() ?? ''])
+    ...filtered.map((e) => [
+      e.entryDate.toIso8601String().substring(0, 10),
+      e.bodyMd,
+      e.rating?.toString() ?? ''
+    ])
   ];
   final csv = const ListToCsvConverter().convert(rows);
 
@@ -82,7 +87,7 @@ Future<void> exportEntriesToCsv(BuildContext context) async {
 /// Prompts the user to pick a date range, then lets the user choose where to save the CSV.
 Future<void> exportEntriesToCsvWithPicker(BuildContext context) async {
   // 1. Get all entries
-  final allEntries = <Map<String, dynamic>>[];
+  final allEntries = <DiaryEntry>[];
   int minYear = DateTime.now().year, maxYear = DateTime.now().year;
   int minMonth = DateTime.now().month, maxMonth = DateTime.now().month;
 
@@ -90,9 +95,9 @@ Future<void> exportEntriesToCsvWithPicker(BuildContext context) async {
     final yearEntries = await DiaryApiStorage.retrieveYear(year);
     if (!context.mounted) return;
     for (final entry in yearEntries) {
-      if ((entry['note'] as String?)?.trim().isNotEmpty == true || entry['rating'] != null) {
+      if ((entry.bodyMd).trim().isNotEmpty || entry.rating != null) {
         allEntries.add(entry);
-        final date = DateTime.parse(entry['date']);
+        final date = entry.entryDate;
         if (date.year < minYear || (date.year == minYear && date.month < minMonth)) {
           minYear = date.year;
           minMonth = date.month;
@@ -125,13 +130,17 @@ Future<void> exportEntriesToCsvWithPicker(BuildContext context) async {
   if (picked == null) return;
 
   final filtered = allEntries.where((e) {
-    final d = DateTime.parse(e['date']);
+    final d = e.entryDate;
     return !d.isBefore(picked.start) && !d.isAfter(picked.end);
   }).toList();
 
   final rows = <List<String>>[
     ['Date', 'Note', 'Rating'],
-    ...filtered.map((e) => [e['date'] ?? '', e['note'] ?? '', e['rating']?.toString() ?? ''])
+    ...filtered.map((e) => [
+      e.entryDate.toIso8601String().substring(0, 10),
+      e.bodyMd,
+      e.rating?.toString() ?? ''
+    ])
   ];
   final csv = const ListToCsvConverter().convert(rows);
 

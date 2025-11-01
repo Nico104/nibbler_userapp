@@ -1,15 +1,15 @@
-import 'package:nibbler_userapp/feautures/diary/features/calendar/calendar.dart';
-import 'package:nibbler_userapp/feautures/diary/features/settings/setting_screen.dart';
-import 'package:nibbler_userapp/feautures/diary/features/pictures/pictures_screen.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/calendar.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/settings/setting_screen.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/pictures/pictures_screen.dart';
 import 'package:nibbler_userapp/utils/utils_color/hex_color.dart';
 import 'package:nibbler_userapp/utils/widgets/auto_save_info.dart';
 import 'package:nibbler_userapp/utils/widgets/custom_textformfield.dart';
 import 'package:nibbler_userapp/utils/widgets/loading_indicator.dart';
 import 'package:nibbler_userapp/utils/widgets/day_rating.dart';
-import 'package:nibbler_userapp/feautures/diary/utils/storage/util_api_storage.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/storage/util_api_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'package:nibbler_userapp/feautures/diary/features/widgets/future_note_button.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/widgets/future_note_button.dart';
 import 'package:sizer/sizer.dart';
 
 import 'dart:async';
@@ -30,16 +30,15 @@ class _TodayScreenState extends State<TodayScreen> {
       '${date.day.toString().padLeft(2, '0')}';
   Future<Map<String, dynamic>> _loadToday() async {
     final today = DateTime.now();
-    final data = await DiaryApiStorage.retrieveDay(today);
-    // Always ensure normalized {date, note, rating, future_note}
+    final entry = await DiaryApiStorage.retrieveDay(today);
     final initialData = {
-      'date': data?['date'] ?? _dateKey(today),
-      'note': data?['note'] ?? '',
-      'rating': data?['rating'],
-      'future_note': data?['future_note'] ?? '',
+      'date': _dateKey(today),
+      'note': entry?.bodyMd ?? '',
+      'rating': entry?.rating,
+      // If you want to support future_note, extract from tags here if needed
+      'future_note': '',
     };
-    // If no data existed, create an empty object for today in Hive
-    if (data == null) {
+    if (entry == null) {
       await DiaryApiStorage.storeDay(today, initialData);
     }
     return initialData;
@@ -98,9 +97,9 @@ class _TodayScreenState extends State<TodayScreen> {
           floatingActionButton: FloatingActionButton(
             tooltip: 'Go to Pictures',
             onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const PicturesScreen()),
-              );
+              // Navigator.of(context).push(
+              //   MaterialPageRoute(builder: (context) => const PicturesScreen()),
+              // );
             },
             backgroundColor: Colors.white,
             elevation: 6,
@@ -166,7 +165,14 @@ class _TodayContentState extends State<_TodayContent> {
 
   Future<void> _saveTodayData() async {
     final today = DateTime.now();
-    final latest = await DiaryApiStorage.retrieveDay(today) ?? {};
+    final latestEntry = await DiaryApiStorage.retrieveDay(today);
+    final latest = <String, dynamic>{};
+    if (latestEntry != null) {
+      latest['note'] = latestEntry.bodyMd;
+      latest['rating'] = latestEntry.rating;
+      // If you have tags/future_note logic, add here as needed
+      latest['pictures'] = <String>[];
+    }
     final merged = {
       ...latest,
       ..._todayData,

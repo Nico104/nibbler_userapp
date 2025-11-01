@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:nibbler_userapp/feautures/diary/features/today.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/today.dart';
+import 'package:nibbler_userapp/nibblies/todo/sceens/todo_list_screen.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -35,8 +36,9 @@ class HomePage extends StatelessWidget {
               color: Colors.green,
               onTap: () {
                 // Add analytics functionality here
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Analytics pressed')),
+                 Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const TodoListScreen()),
                 );
               },
             ),

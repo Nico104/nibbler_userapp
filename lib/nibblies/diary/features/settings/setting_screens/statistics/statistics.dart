@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:nibbler_userapp/feautures/diary/utils/storage/util_api_storage.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/models/diary_entry.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/storage/util_api_storage.dart';
 import 'package:intl/intl.dart';
 
 class StatisticsScreen extends StatefulWidget {
@@ -10,7 +11,7 @@ class StatisticsScreen extends StatefulWidget {
 }
 
 class _StatisticsScreenState extends State<StatisticsScreen> {
-  late Future<Map<int, Map<int, List<Map<String, dynamic>>>>> _statsFuture;
+  late Future<Map<int, Map<int, List<DiaryEntry>>>> _statsFuture;
 
   @override
   void initState() {
@@ -18,14 +19,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     _statsFuture = _fetchStats();
   }
 
-  Future<Map<int, Map<int, List<Map<String, dynamic>>>>> _fetchStats() async {
+  Future<Map<int, Map<int, List<DiaryEntry>>>> _fetchStats() async {
     final now = DateTime.now();
-    final Map<int, Map<int, List<Map<String, dynamic>>>> data = {};
+    final Map<int, Map<int, List<DiaryEntry>>> data = {};
     for (int year = 2020; year <= now.year; year++) {
       final yearEntries = await DiaryApiStorage.retrieveYear(year);
       for (final entry in yearEntries) {
-        final date = DateTime.tryParse(entry['date'] ?? '');
-        if (date == null) continue;
+        final date = entry.entryDate;
         data.putIfAbsent(year, () => {});
         data[year]!.putIfAbsent(date.month, () => []);
         data[year]![date.month]!.add(entry);
@@ -38,7 +38,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Statistics')),
-      body: FutureBuilder<Map<int, Map<int, List<Map<String, dynamic>>>>>(
+      body: FutureBuilder<Map<int, Map<int, List<DiaryEntry>>>>(
         future: _statsFuture,
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
@@ -52,7 +52,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           final List<Widget> monthCards = [];
           for (final year in years) {
             final months = data[year]!.keys.toList()..sort();
-            // Add a year label before the first month of each year
             monthCards.add(Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
               child: Text('$year', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
@@ -60,14 +59,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             for (final month in months) {
               final entries = data[year]![month]!;
               final entryCount = entries.length;
-              final daysWithEntry = entries.map((e) => e['date']).toSet().length;
+              final daysWithEntry = entries.map((e) => e.entryDate.day).toSet().length;
               final maxDays = DateUtils.getDaysInMonth(year, month);
-              // Count types
               int onlyRating = 0, onlyNote = 0, both = 0;
               final ratings = <int>[];
               for (final e in entries) {
-                final note = (e['note'] ?? '').toString().trim();
-                final rating = e['rating'] is int ? e['rating'] : int.tryParse(e['rating']?.toString() ?? '');
+                final note = (e.bodyMd).toString().trim();
+                final rating = e.rating;
                 final hasNote = note.isNotEmpty;
                 final hasRating = rating != null;
                 if (hasNote && hasRating) {

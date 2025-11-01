@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:nibbler_userapp/feautures/diary/utils/storage/util_api_storage.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/storage/util_api_storage.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/models/diary_entry.dart';
 import 'dart:async';
 
 class FutureNoteOverlayInput extends StatefulWidget {
@@ -37,8 +38,19 @@ class _FutureNoteOverlayInputState extends State<FutureNoteOverlayInput> {
 
   Future<void> _loadNote() async {
     final entry = await DiaryApiStorage.retrieveDay(widget.date);
+    String futureNote = '';
+    if (entry != null) {
+      // Extract future_note from tags
+      final tag = entry.tags.firstWhere(
+        (t) => t.startsWith('future:'),
+        orElse: () => '',
+      );
+      if (tag.isNotEmpty) {
+        futureNote = tag.substring('future:'.length);
+      }
+    }
     setState(() {
-      _controller.text = entry?['future_note'] ?? '';
+      _controller.text = futureNote;
       _loading = false;
     });
     Future.delayed(const Duration(milliseconds: 100), () {
@@ -56,15 +68,14 @@ class _FutureNoteOverlayInputState extends State<FutureNoteOverlayInput> {
       return;
     }
     setState(() { _saving = true; });
-    final entry = await DiaryApiStorage.retrieveDay(widget.date) ?? {
-      'date': widget.date,
-      'note': '',
-      'rating': null,
-      'pictures': <String>[],
-      'future_note': '',
+    final entry = await DiaryApiStorage.retrieveDay(widget.date);
+    // Prepare data for storeDay
+    final data = <String, dynamic>{
+      'note': entry?.bodyMd ?? '',
+      'rating': entry?.rating,
+      'future_note': text,
     };
-    entry['future_note'] = text;
-    await DiaryApiStorage.storeDay(widget.date, entry);
+    await DiaryApiStorage.storeDay(widget.date, data);
     setState(() {
       _status = 'Saved!';
       _saving = false;

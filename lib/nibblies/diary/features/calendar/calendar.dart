@@ -1,13 +1,14 @@
 import 'dart:ui';
 
-import 'package:nibbler_userapp/feautures/diary/features/calendar/_future_note_overlay_input.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/_future_note_overlay_input.dart';
 
 import 'package:flutter/material.dart';
-import 'package:nibbler_userapp/feautures/diary/utils/storage/util_api_storage.dart';
-import 'package:nibbler_userapp/feautures/diary/features/calendar/day_info.dart';
-import 'package:nibbler_userapp/feautures/diary/features/calendar/future_day_info.dart';
+import 'package:nibbler_userapp/nibblies/diary/utils/storage/util_api_storage.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/day_info.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/future_day_info.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:nibbler_userapp/feautures/diary/features/calendar/_month_picker_dialog.dart' show MonthPickerDialog;
+import 'package:nibbler_userapp/nibblies/diary/utils/models/diary_entry.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/calendar/_month_picker_dialog.dart' show MonthPickerDialog;
 
 
 /// Returns true if the given [date] is the last day of its month.
@@ -42,12 +43,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final data = await DiaryApiStorage.retrieveYear(_baseYear);
     if (data.isNotEmpty) {
       final first = data.first;
-      if (first['date'] != null && first['date'] is String) {
-        final parts = (first['date'] as String).split('-');
-        if (parts.length == 3) {
-          return DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
-        }
-      }
+      return DateTime(first.entryDate.year, first.entryDate.month, first.entryDate.day);
     }
     return null;
   }
@@ -95,8 +91,8 @@ class _CalendarPageState extends State<CalendarPage> {
   DateTime? _selectedDay;             // Currently tapped day (may be null)
 
   /// Map of events keyed by exact date (year-month-day)
-  final Map<DateTime, List<Map<String, dynamic>>> _events = {};
-  List<Map<String, dynamic>> _selectedDayEntries = [];
+  final Map<DateTime, List<DiaryEntry>> _events = {};
+  List<DiaryEntry> _selectedDayEntries = [];
 
   // ---------- INIT ----------
   @override
@@ -124,12 +120,9 @@ class _CalendarPageState extends State<CalendarPage> {
     // Fetch once per year and cache.
     if (_events.keys.any((d) => d.year == year)) return;
 
-    final data = await DiaryApiStorage.retrieveYear(year); // [{date: 'YYYY-MM-DD', ...}, ...]
+    final data = await DiaryApiStorage.retrieveYear(year); // List<DiaryEntry>
     for (var entry in data) {
-      final key = entry['date'] as String?;                // Expect 'YYYY-MM-DD'
-      if (key == null || key.length != 10) continue;
-      final parts = key.split('-');
-      final dt = DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+      final dt = DateTime(entry.entryDate.year, entry.entryDate.month, entry.entryDate.day);
       _events.putIfAbsent(dt, () => []).add(entry);
     }
     setState(() {});                                       // Refresh dots
@@ -141,14 +134,10 @@ class _CalendarPageState extends State<CalendarPage> {
     setState(() {
       _selectedDay = day;
       if (entry != null) {
-        _selectedDayEntries = entry.entries
-            .map((e) => {'key': e.key, 'value': e.value})
-            .toList();
+        _selectedDayEntries = [entry];
       } else if (day.isAfter(_today)) {
         // For future days, create a virtual entry with empty future_note
-        _selectedDayEntries = [
-          {'key': 'future_note', 'value': ''},
-        ];
+        _selectedDayEntries = [];
       } else {
         _selectedDayEntries = [];
       }
@@ -244,17 +233,21 @@ class _CalendarPageState extends State<CalendarPage> {
                     builder: (context) {
                       final isFuture = _selectedDay != null && _selectedDay!.isAfter(_today);
                       final hasEntry = _selectedDayEntries.isNotEmpty;
-                      final futureNote = _selectedDayEntries.firstWhere(
-                        (e) => e['key'] == 'future_note',
-                        orElse: () => {'value': ''},
-                      )['value'] as String? ?? '';
+                      String futureNote = '';
+                      if (hasEntry) {
+                        final entry = _selectedDayEntries.first;
+                        final tag = entry.tags.firstWhere(
+                          (t) => t.startsWith('future:'),
+                          orElse: () => '',
+                        );
+                        if (tag.isNotEmpty) {
+                          futureNote = tag.substring('future:'.length);
+                        }
+                      }
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24.0),
                         child: ListView(
-                          // crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // const SizedBox(height: 18),
-                            // Date header now handled by FutureDayInfo/DayInfo
                             const SizedBox(height: 18),
                             if (isFuture)
                               FutureDayInfo(
@@ -269,15 +262,12 @@ class _CalendarPageState extends State<CalendarPage> {
                                     ),
                                   ).then((value) {
                                     setState(() {
-                                      // Force reload: clear cache and reload events for the selected year
                                       _events.removeWhere((d, _) => d.year == _selectedDay!.year);
                                       _loadYearEvents(_selectedDay!.year);
                                     });
                                   },);
-                                  // After editing, ensure an entry exists for this future day
                                   final entry = await DiaryApiStorage.retrieveDay(_selectedDay!);
                                   if (entry == null) {
-                                    // Create a new entry with the future note (handled by overlay input)
                                     await _loadYearEvents(_selectedDay!.year);
                                   }
                                   await _loadYearEvents(_selectedDay!.year);
@@ -285,25 +275,15 @@ class _CalendarPageState extends State<CalendarPage> {
                                 },
                               )
                             else
-                              FutureBuilder<List<String>>(
-                                future: DiaryApiStorage.retrieveDay(_selectedDay!).then((entry) => entry != null ? List<String>.from(entry['pictures'] ?? []) : <String>[]),
+                              FutureBuilder<DiaryEntry?>(
+                                future: DiaryApiStorage.retrieveDay(_selectedDay!),
                                 builder: (context, snapshot) {
+                                  final entry = snapshot.data;
                                   return DayInfo(
                                     date: _selectedDay!,
-                                    note: _selectedDayEntries.firstWhere(
-                                      (e) => e['key'] == 'note',
-                                      orElse: () => {'value': null},
-                                    )['value'] as String?,
-                                    rating: _selectedDayEntries.firstWhere(
-                                      (e) => e['key'] == 'rating',
-                                      orElse: () => {'value': null},
-                                    )['value'] is int
-                                        ? _selectedDayEntries.firstWhere(
-                                            (e) => e['key'] == 'rating',
-                                            orElse: () => {'value': null},
-                                          )['value'] as int
-                                        : null,
-                                    picturePaths: snapshot.data ?? const <String>[],
+                                    note: entry?.bodyMd,
+                                    rating: entry?.rating,
+                                    picturePaths: const <String>[],
                                     showDate: false,
                                   );
                                 },
@@ -338,7 +318,7 @@ class _MonthCard extends StatelessWidget {
 
   final DateTime month; // first of month
   final DateTime today;
-  final Map<DateTime, List<Map<String, dynamic>>> events;
+  final Map<DateTime, List<DiaryEntry>> events;
   final DateTime? selectedDay;
 
   final ValueChanged<DateTime> onDayTap;
@@ -470,14 +450,12 @@ class _MonthCard extends StatelessWidget {
                   bool hasNoteNoRating = false;
                   bool hasFutureNote = false;
                   if (hasEvent) {
-                    // Use the first entry's rating for color (or average, or max, as needed)
                     final entry = events[date]!.firstWhere(
-                      (e) => e['rating'] != null,
+                      (e) => e.rating != null,
                       orElse: () => events[date]!.first,
                     );
-                    final rating = entry['rating'];
+                    final rating = entry.rating;
                     if (rating is int) {
-                      // Simple color mapping: 1=red, 2=orange, 3=yellow, 4=light green, 5=green
                       switch (rating) {
                         case 1:
                           ratingColor = Colors.red;
@@ -497,21 +475,15 @@ class _MonthCard extends StatelessWidget {
                         default:
                           ratingColor = theme.colorScheme.primary;
                       }
-                    } 
-                    else {
-                      // No rating, but check if there is a note
-                      hasNoteNoRating = events[date]!.any((e) => (e['note'] as String?)?.trim().isNotEmpty == true && (e['rating'] == null));
+                    } else {
+                      hasNoteNoRating = events[date]!.any((e) => e.bodyMd.trim().isNotEmpty && e.rating == null);
                     }
-                    // Check for future note (robust: support string, map, and ignore empty/whitespace)
                     hasFutureNote = events[date]!.any((e) {
-                      final val = e['future_note'];
-                      if (val == null) return false;
-                      if (val is String) return val.trim().isNotEmpty;
-                      if (val is Map) {
-                        // Accept if any value in the map is a non-empty string
-                        return val.values.any((v) => v is String && v.trim().isNotEmpty);
-                      }
-                      return false;
+                      final tag = e.tags.firstWhere(
+                        (t) => t.startsWith('future:'),
+                        orElse: () => '',
+                      );
+                      return tag.isNotEmpty && tag.substring('future:'.length).trim().isNotEmpty;
                     });
                   }
 

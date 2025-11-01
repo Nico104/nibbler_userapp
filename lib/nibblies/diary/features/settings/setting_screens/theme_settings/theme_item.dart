@@ -1,5 +1,5 @@
 
-import 'package:nibbler_userapp/feautures/diary/features/today.dart';
+import 'package:nibbler_userapp/nibblies/diary/features/today.dart';
 import 'package:flutter/material.dart';
 
 class ThemeSelectionContainer extends StatefulWidget {
